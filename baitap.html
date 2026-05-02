@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Quản lý điểm</title>
+<style>
+body { font-family: Arial; background:#f5f5f5; padding:20px; }
+.container { max-width:900px; margin:auto; background:white; padding:20px; border-radius:10px; }
+input, button { padding:8px; margin:5px; }
+button { cursor:pointer; }
+.table { width:100%; border-collapse: collapse; margin-top:10px; }
+.table th, .table td { border:1px solid #ddd; padding:8px; text-align:center; }
+.highlight { background:#d4edda; }
+</style>
+</head>
+
+<body>
+<div class="container">
+<h2>🎓 Quản lý điểm</h2>
+
+<input id="name" placeholder="Tên">
+<input id="subject" placeholder="Môn">
+<input id="score" type="number" placeholder="Điểm">
+<button onclick="addStudent()">Thêm</button>
+
+<br>
+<input id="search" placeholder="🔍 Tìm..." oninput="render()">
+
+<button onclick="clearAll()">Xóa tất cả</button>
+
+<table class="table">
+<thead>
+<tr>
+<th>Tên</th>
+<th>Môn</th>
+<th>Điểm</th>
+<th>Loại</th>
+<th></th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+
+<p id="avg"></p>
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students") || "[]");
+
+function save() {
+    localStorage.setItem("students", JSON.stringify(students));
+}
+
+function getRank(score) {
+    if (score >= 9) return "Xuất sắc";
+    if (score >= 8) return "Giỏi";
+    if (score >= 6.5) return "Khá";
+    if (score >= 5) return "TB";
+    return "Yếu";
+}
+
+function addStudent() {
+    let name = document.getElementById("name").value.trim();
+    let subject = document.getElementById("subject").value.trim();
+    let score = Number(document.getElementById("score").value);
+
+    if (!name || !subject || isNaN(score)) {
+        alert("Nhập đầy đủ!");
+        return;
+    }
+
+    if (score < 0 || score > 10) {
+        alert("Điểm 0-10!");
+        return;
+    }
+
+    students.push({
+        id: Date.now(),
+        name,
+        subject,
+        score
+    });
+
+    save();
+    render();
+}
+
+function deleteStudent(id) {
+    students = students.filter(s => s.id !== id);
+    save();
+    render();
+}
+
+function clearAll() {
+    if (confirm("Xóa hết?")) {
+        students = [];
+        save();
+        render();
+    }
+}
+
+function render() {
+    let search = document.getElementById("search").value.toLowerCase();
+    let list = document.getElementById("list");
+
+    let maxScore = Math.max(...students.map(s => s.score), 0);
+
+    list.innerHTML = students
+        .filter(s => s.name.toLowerCase().includes(search) || s.subject.toLowerCase().includes(search))
+        .map(s => `
+            <tr class="${s.score === maxScore ? 'highlight' : ''}">
+                <td>${s.name}</td>
+                <td>${s.subject}</td>
+                <td>${s.score}</td>
+                <td>${getRank(s.score)}</td>
+                <td><button onclick="deleteStudent(${s.id})">Xóa</button></td>
+            </tr>
+        `).join("");
+
+    let avg = students.length
+        ? (students.reduce((a,b)=>a+b.score,0)/students.length).toFixed(2)
+        : 0;
+
+    document.getElementById("avg").innerText = "📊 Trung bình: " + avg;
+}
+
+render();
+</script>
+
+</body>
+</html>
